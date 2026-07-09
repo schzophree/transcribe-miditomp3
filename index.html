@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP3 to MIDI Transcriber</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Step 1: Upload -->
+    <div id="step1">
+        <h2>Good afternoon, User</h2>
+        <p>Upload audio to start transcribing to MIDI</p>
+        
+        <div class="upload-box" id="dropZone">
+            <button class="upload-btn">Upload your audio</button>
+            <p>Or drag and drop here</p>
+            <input type="file" id="fileInput" accept="audio/*" hidden>
+        </div>
+        <p style="color:#888; font-size:12px;">Supports MP3, WAV, FLAC.</p>
+        <div class="server-status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Checking server...</span>
+        </div>
+    </div>
+
+    <!-- Step 2: Settings -->
+    <div id="step2" class="hidden">
+        <h2>02 WHICH INSTRUMENT?</h2>
+        
+        <!-- File info -->
+        <div class="file-info" id="fileInfoBox">
+            <span class="file-icon">🎵</span>
+            <div style="flex:1">
+                <div class="file-name" id="fileNameDisplay">-</div>
+                <div class="file-size" id="fileSizeDisplay">-</div>
+            </div>
+        </div>
+
+        <div class="instrument-grid" id="instrumentGrid">
+            <div class="instrument-card active">Piano</div>
+            <div class="instrument-card">Flute <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Acoustic Guitar <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Violin <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Trumpet <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Bass Guitar <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Drums <span class="beta-tag">Beta</span></div>
+            <div class="instrument-card">Vocals <span class="beta-tag">Beta</span></div>
+        </div>
+
+        <div class="advanced-settings">
+            <div class="form-group">
+                <label>Time Signature</label>
+                <select id="timeSignature">
+                    <option value="auto">Let us predict</option>
+                    <option value="4/4">4/4</option>
+                    <option value="3/4">3/4</option>
+                    <option value="2/4">2/4</option>
+                    <option value="6/8">6/8</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Key Signature</label>
+                <select id="keySignature">
+                    <option value="auto">Let us predict</option>
+                    <option value="C">C Major / A Minor</option>
+                    <option value="G">G Major / E Minor</option>
+                    <option value="D">D Major / B Minor</option>
+                    <option value="F">F Major / D Minor</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="continue-btn" id="transcribeBtn">Transcribe to MIDI</button>
+        
+        <!-- Processing indicator -->
+        <div id="processingContainer" class="processing-container hidden">
+            <div class="processing-status" id="processingStatus">⏳ Preparing...</div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+            <div class="processing-detail" id="processingDetail">Uploading file to server...</div>
+        </div>
+        
+        <!-- Error display -->
+        <div id="errorBox" class="error-box hidden"></div>
+    </div>
+
+    <!-- Step 3: Result -->
+    <div id="step3" class="hidden">
+        <div class="result-icon">✅</div>
+        <h2>Transcription Complete!</h2>
+        <div class="result-message" id="resultMessage">Your MIDI file is ready to download.</div>
+        
+        <div class="file-info" style="margin-bottom:20px;">
+            <span class="file-icon">🎹</span>
+            <div style="flex:1">
+                <div class="file-name" id="resultFileName">output.mid</div>
+                <div class="file-size" id="resultInstrument">Piano</div>
+            </div>
+        </div>
+
+        <a class="download-btn" id="downloadLink" href="#" download>⬇️ Download MIDI</a>
+        <button class="back-btn" id="newTranscriptionBtn">🔄 Transcribe another file</button>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // Config
+    // ============================================================
+    // Config: auto-detect API base
+    // Di Cloud Run, frontend & backend ada di origin yang sama
+    // Di lokal, backend jalan di localhost:5000
+    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? `http://${window.location.host}`
+        : window.location.origin;
+
+    // ============================================================
+    // DOM Elements
+    // ============================================================
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+    const step3 = document.getElementById('step3');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const transcribeBtn = document.getElementById('transcribeBtn');
+    const processingContainer = document.getElementById('processingContainer');
+    const processingStatus = document.getElementById('processingStatus');
+    const progressBar = document.getElementById('progressBar');
+    const processingDetail = document.getElementById('processingDetail');
+    const errorBox = document.getElementById('errorBox');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+    const downloadLink = document.getElementById('downloadLink');
+    const resultFileName = document.getElementById('resultFileName');
+    const resultInstrument = document.getElementById('resultInstrument');
+    const newTranscriptionBtn = document.getElementById('newTranscriptionBtn');
+
+    let selectedFile = null;
+    let selectedInstrument = 'Piano';
+
+    // ============================================================
+    // Server Health Check
+    // ============================================================
+    async function checkServer() {
+        try {
+            const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+            if (res.ok) {
+                statusDot.classList.add('online');
+                statusDot.classList.remove('offline');
+                statusText.textContent = 'Server online (localhost:5000)';
+                return true;
+            }
+        } catch (e) {
+            // Server not reachable
+        }
+        statusDot.classList.add('offline');
+        statusDot.classList.remove('online');
+        statusText.textContent = 'Server offline — jalankan: python server.py';
+        return false;
+    }
+    checkServer();
+    setInterval(checkServer, 10000);
+
+    // ============================================================
+    // Utility
+    // ============================================================
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+    }
+
+    function showStep(stepNum) {
+        step1.classList.add('hidden');
+        step2.classList.add('hidden');
+        step3.classList.add('hidden');
+        if (stepNum === 1) step1.classList.remove('hidden');
+        if (stepNum === 2) step2.classList.remove('hidden');
+        if (stepNum === 3) step3.classList.remove('hidden');
+    }
+
+    // ============================================================
+    // 1. Upload File Logic
+    // ============================================================
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            selectedFile = e.target.files[0];
+            moveToStep2();
+        }
+    });
+
+    // Drag and Drop
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.style.background = '#D9F7EE';
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.style.background = '#E8FBF5';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.background = '#E8FBF5';
+        if (e.dataTransfer.files.length > 0) {
+            selectedFile = e.dataTransfer.files[0];
+            moveToStep2();
+        }
+    });
+
+    function moveToStep2() {
+        fileNameDisplay.textContent = selectedFile.name;
+        fileSizeDisplay.textContent = formatFileSize(selectedFile.size);
+        hideError();
+        showStep(2);
+        console.log("File dipilih:", selectedFile.name);
+    }
+
+    // ============================================================
+    // 2. Instrument Selection
+    // ============================================================
+    const instrumentCards = document.querySelectorAll('.instrument-card');
+    instrumentCards.forEach(card => {
+        card.addEventListener('click', () => {
+            instrumentCards.forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            selectedInstrument = card.innerText.replace('Beta', '').trim();
+        });
+    });
+
+    // ============================================================
+    // 3. Transcription — Real Backend Call
+    // ============================================================
+    transcribeBtn.addEventListener('click', async () => {
+        if (!selectedFile) return alert("Silakan upload file terlebih dahulu!");
+
+        // Check server first
+        const serverOk = await checkServer();
+        if (!serverOk) {
+            showError('❌ Server belum jalan! Jalankan dulu: python server.py');
+            return;
+        }
+
+        // Reset UI
+        hideError();
+        transcribeBtn.disabled = true;
+        processingContainer.classList.remove('hidden');
+
+        const timeSig = document.getElementById('timeSignature').value;
+        const keySig = document.getElementById('keySignature').value;
+
+        console.log("--- Data Transkripsi ---");
+        console.log("File:", selectedFile.name);
+        console.log("Instrumen:", selectedInstrument);
+        console.log("Time Signature:", timeSig);
+        console.log("Key Signature:", keySig);
+
+        // Build FormData
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('instrument', selectedInstrument);
+        formData.append('timeSignature', timeSig);
+        formData.append('keySignature', keySig);
+
+        // Simulated progress stages
+        const stages = [
+            { pct: 10,  status: '⏳ Uploading...', detail: 'Mengirim file audio ke server...' },
+            { pct: 25,  status: '🔄 Processing...', detail: 'Server menerima file, memulai proses...' },
+            { pct: 40,  status: '🎛️ Separating...', detail: `Memisahkan stem ${selectedInstrument} dari audio (Demucs AI)...` },
+            { pct: 65,  status: '🎛️ Separating...', detail: 'AI sedang memisahkan instrumen... (mungkin butuh waktu)' },
+            { pct: 80,  status: '🎵 Transcribing...', detail: 'Mengubah audio menjadi MIDI (Basic-Pitch AI)...' },
+            { pct: 90,  status: '📝 Finalizing...', detail: 'Menulis file MIDI...' },
+        ];
+
+        let stageIdx = 0;
+        const progressInterval = setInterval(() => {
+            if (stageIdx < stages.length) {
+                const s = stages[stageIdx];
+                progressBar.style.width = s.pct + '%';
+                processingStatus.textContent = s.status;
+                processingDetail.textContent = s.detail;
+                stageIdx++;
+            }
+        }, 3000);
+
+        // Update initial state
+        progressBar.style.width = '5%';
+        processingStatus.textContent = '⏳ Uploading...';
+        processingDetail.textContent = 'Mengirim file audio ke server...';
+
+        try {
+            const response = await fetch(`${API_BASE}/transcribe`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            clearInterval(progressInterval);
+
+            if (!response.ok) {
+                let errMsg = 'Transcription gagal.';
+                try {
+                    const errData = await response.json();
+                    errMsg = errData.error || errMsg;
+                } catch (e) {
+                    errMsg = `Server error (${response.status}): ${response.statusText}`;
+                }
+                throw new Error(errMsg);
+            }
+
+            // Success — download the MIDI file
+            progressBar.style.width = '100%';
+            processingStatus.textContent = '✅ Done!';
+            processingDetail.textContent = 'File MIDI berhasil dibuat!';
+
+            const blob = await response.blob();
+            const midiUrl = URL.createObjectURL(blob);
+
+            // Get filename from Content-Disposition header or generate one
+            let midiFileName = selectedFile.name.replace(/\.[^/.]+$/, "") + `_${selectedInstrument.toLowerCase()}.mid`;
+            const contentDisp = response.headers.get('Content-Disposition');
+            if (contentDisp) {
+                const match = contentDisp.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (match && match[1]) {
+                    midiFileName = match[1].replace(/['"]/g, '');
+                }
+            }
+
+            // Setup Step 3
+            resultFileName.textContent = midiFileName;
+            resultInstrument.textContent = `Instrumen: ${selectedInstrument}`;
+            downloadLink.href = midiUrl;
+            downloadLink.download = midiFileName;
+
+            // Move to Step 3 after a brief moment
+            setTimeout(() => {
+                showStep(3);
+                resetProcessingUI();
+            }, 500);
+
+        } catch (error) {
+            clearInterval(progressInterval);
+            console.error("Transcription error:", error);
+            showError(`❌ ${error.message}`);
+            resetProcessingUI();
+        }
+    });
+
+    function resetProcessingUI() {
+        transcribeBtn.disabled = false;
+        processingContainer.classList.add('hidden');
+        progressBar.style.width = '0%';
+    }
+
+    // ============================================================
+    // 4. Step 3 — New Transcription
+    // ============================================================
+    newTranscriptionBtn.addEventListener('click', () => {
+        selectedFile = null;
+        fileInput.value = '';
+        hideError();
+        showStep(1);
+    });
+</script>
+
+</body>
+</html>

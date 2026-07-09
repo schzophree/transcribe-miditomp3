@@ -1,0 +1,266 @@
+:root {
+    --primary-green: #00C896;
+    --dark-bg: #1E1E2E;
+    --light-bg: #F8F9FA;
+    --text-dark: #333333;
+    --text-light: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--light-bg);
+    color: var(--text-dark);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.app-container {
+    background: white;
+    width: 100%;
+    max-width: 600px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    padding: 40px;
+    text-align: center;
+}
+
+h2 { margin-top: 0; color: var(--text-dark); }
+
+/* Step 1: Upload */
+.upload-box {
+    background: #E8FBF5;
+    border: 2px dashed var(--primary-green);
+    border-radius: 15px;
+    padding: 40px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.upload-box:hover { background: #D9F7EE; }
+
+.upload-btn {
+    background: #FFD700;
+    color: #000;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 10px rgba(255, 215, 0, 0.3);
+}
+
+/* File info badge */
+.file-info {
+    background: #f0f0f0;
+    border-radius: 10px;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+}
+.file-info .file-name {
+    font-weight: bold;
+    font-size: 14px;
+    color: var(--text-dark);
+    word-break: break-all;
+}
+.file-info .file-size {
+    font-size: 12px;
+    color: #888;
+    white-space: nowrap;
+    margin-left: 10px;
+}
+.file-info .file-icon {
+    font-size: 24px;
+    margin-right: 10px;
+}
+
+/* Step 2: Instruments */
+.instrument-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.instrument-card {
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    padding: 15px 5px;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 14px;
+    position: relative;
+}
+
+.instrument-card.active {
+    border-color: var(--primary-green);
+    background: #E8FBF5;
+    color: var(--primary-green);
+    font-weight: bold;
+}
+
+.beta-tag {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: #eee;
+    color: #888;
+    font-size: 8px;
+    padding: 2px 5px;
+    border-radius: 5px;
+}
+
+/* Advanced Settings */
+.advanced-settings {
+    text-align: left;
+    margin: 20px 0;
+    border-top: 1px solid #eee;
+    padding-top: 20px;
+}
+
+.form-group { margin-bottom: 15px; }
+
+select, input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    margin-top: 5px;
+}
+
+.continue-btn {
+    background: var(--primary-green);
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.continue-btn:hover { background: #00A57E; }
+.continue-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+.hidden { display: none; }
+
+/* Processing / Progress */
+.processing-container {
+    margin-top: 20px;
+    text-align: left;
+}
+.processing-status {
+    color: var(--primary-green);
+    font-weight: bold;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+.progress-bar-bg {
+    background: #e0e0e0;
+    border-radius: 10px;
+    height: 12px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+.progress-bar-fill {
+    background: linear-gradient(90deg, var(--primary-green), #00E6A8);
+    height: 100%;
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.5s ease;
+    animation: progressPulse 1.5s ease-in-out infinite;
+}
+@keyframes progressPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+.processing-detail {
+    font-size: 12px;
+    color: #888;
+}
+
+/* Step 3: Result */
+.result-icon {
+    font-size: 64px;
+    margin-bottom: 10px;
+}
+.result-message {
+    font-size: 16px;
+    color: var(--text-dark);
+    margin-bottom: 20px;
+}
+.download-btn {
+    background: var(--primary-green);
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    margin-bottom: 10px;
+    text-decoration: none;
+    display: block;
+}
+.download-btn:hover { background: #00A57E; }
+
+.back-btn {
+    background: none;
+    border: 2px solid #ccc;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    color: #666;
+    transition: 0.3s;
+}
+.back-btn:hover { border-color: var(--primary-green); color: var(--primary-green); }
+
+/* Error */
+.error-box {
+    background: #FFF0F0;
+    border: 1px solid #FFB3B3;
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 15px;
+    color: #CC0000;
+    font-size: 14px;
+    text-align: left;
+}
+
+/* Server status indicator */
+.server-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #888;
+    margin-top: 10px;
+}
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+}
+.status-dot.online { background: var(--primary-green); }
+.status-dot.offline { background: #FF4444; }

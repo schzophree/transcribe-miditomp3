@@ -1,0 +1,6 @@
+flask>=3.0
+flask-cors>=4.0
+basic-pitch>=0.3
+demucs>=4.0
+torch>=2.0
+torchaudio>=2.0
